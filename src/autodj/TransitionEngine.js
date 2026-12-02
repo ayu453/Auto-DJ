@@ -125,6 +125,8 @@ export class TransitionEngine {
       return true;
     } catch (error) {
       this.running = false;
+      this.mixer.cancelCrossfade?.();
+      this.mixer.setDeckSide(fromId, .01);
       if (loopStarted) from.stopLoop(.01);
       from.setMediaLevel(1, .01); from.stemMixer?.setAutoDuck(1); to.stemMixer?.setAutoDuck(1);
       to.pause(); to.setRate(1);
