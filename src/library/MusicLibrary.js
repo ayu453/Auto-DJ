@@ -7,7 +7,7 @@ export class MusicLibrary {
     this.tracks = await storage.getAllTracks();
     // Rebuild local analysis metadata whenever the beat-grid algorithm changes.
     for (const track of this.tracks) {
-      if ((track.analysisVersion || 0) < 6 && track.blob) {
+      if ((track.analysisVersion || 0) < 7 && track.blob) {
         try {
           const info = await analyzeFile(track.blob);
           Object.assign(track, {
@@ -34,8 +34,9 @@ export class MusicLibrary {
         const track = {
           id: makeId(), name: titleFrom(file.name), fileName: file.name, artist: '',
           blob: file, duration: info.duration, bpm: info.bpm,
-          beatOffset: info.beatOffset, beatConfidence: info.beatConfidence,
-          beatInterval: info.beatInterval, phraseLength: info.phraseLength,
+          beatOffset: info.beatOffset, beatGridOffset: info.beatGridOffset,
+          barLength: info.barLength, beatConfidence: info.beatConfidence,
+          beatInterval: info.beatInterval, phraseLength: info.phraseLength, phraseBars: info.phraseBars,
           key: info.key, keyConfidence: info.keyConfidence,
           structure: info.structure, analysisVersion: info.analysisVersion, addedAt: Date.now()
         };
