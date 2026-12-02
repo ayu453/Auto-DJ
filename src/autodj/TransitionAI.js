@@ -76,7 +76,7 @@ export class TransitionAI {
       incomingCue: alignedCue, usesDrop: !!(picked.remix === 'drop-release' && drop),
       energyMatch: Math.round((1 - Math.abs(outEnergy - inEnergy)) * 100),
       harmonicFit: Math.round(harmonicFit * 100),
-      mashupMode: harmonicFit >= .72 && gap <= .06 ? 'harmonic-blend' : gap <= .1 ? 'tempo-blend' : 'safe-crossfade',
+      mashupMode: gap <= .1 ? 'tempo-blend' : 'safe-crossfade',
       vocalProtection: harmonicFit < .5 || gap > .08
     };
   }
