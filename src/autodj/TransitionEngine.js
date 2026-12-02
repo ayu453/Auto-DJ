@@ -39,11 +39,14 @@ export class TransitionEngine {
       const bars = Math.max(4, Math.min(16, Number(plan.bars) || 8));
       const duration = Math.max(5, Math.min(18,
         outgoingBpm ? (60 / outgoingBpm) * 4 * bars : seconds)) * 1000;
-      // Use the Web Audio clock: unlike performance.now()/rAF, it pauses with a suspended audio context.\n      // This prevents a delayed background-tab frame from fast-forwarding the mix.\n      const start = this.mixer.engine.context.currentTime;
+      // Use the Web Audio clock: unlike performance.now()/rAF, it pauses with a suspended audio context.
+      // This prevents a delayed background-tab frame from fast-forwarding the mix.
+      const start = this.mixer.engine.context.currentTime;
       const startValue = fromId === 'A' ? 0 : 1;
       const endValue = toId === 'A' ? 0 : 1;
       const fxA = from.effects, fxB = to.effects;
-      const filter = !!plan.filterSweep;\n      this.vocalProtection = plan.vocalProtection !== false;
+      const filter = !!plan.filterSweep;
+      this.vocalProtection = plan.vocalProtection !== false;
       const echo = Math.max(0, Math.min(.4, Number(plan.echo) || 0));
       const beatSeconds = outgoingBpm ? 60 / outgoingBpm : Number(from.track.beatInterval) || .5;
       const loopBeats = Math.max(.25, Math.min(4, Number(plan.loopBeats) || 4));
@@ -74,7 +77,9 @@ export class TransitionEngine {
         const incomingVoice = to.stemMixer?.hasVocals && to.stemMixer.isVocalActive(to.currentTime);
         const clash = this.vocalProtection && outgoingVoice && incomingVoice;
         if (clash) { vocalClashes++; to.stemMixer.setAutoDuck(.12); } else to.stemMixer?.setAutoDuck(1);
-        const eased = p * p * (3 - 2 * p);
+        const blendPower = plan.mashupMode === 'harmonic-blend' ? 1.35 : 1;
+        const blendP = Math.min(1, p * blendPower);
+        const eased = blendP * blendP * (3 - 2 * blendP);
         this.mixer.setCrossfader(startValue + (endValue - startValue) * eased, .02);
 
         if (plan.bassSwap) {
