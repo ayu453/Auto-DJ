@@ -43,7 +43,12 @@ export class TransitionAI {
     const picked = pool[Math.floor(Math.random() * pool.length)];
     const cue = picked.remix === 'drop-release' && drop ? drop.start : 0;
     const beat = b ? 60 / b : 0;
-    const alignedCue = beat ? Math.max(0, Math.round(cue / beat) * beat) : cue;
+    const beatOffset = Math.max(0, Number(to?.beatGridOffset ?? to?.beatOffset) || 0);
+    const bar = beat * 4;
+    // Snap drop cues to the incoming track's own bar grid, not to time zero.
+    const alignedCue = bar
+      ? beatOffset + Math.max(0, Math.ceil((cue - beatOffset) / bar)) * bar
+      : cue;
 
     return {
       style: picked.style, remix: picked.remix,
