@@ -1,7 +1,7 @@
 export class TransitionEngine {
   constructor(mixer, decks, onComplete) {
     this.mixer = mixer; this.decks = decks; this.onComplete = onComplete;
-    this.timer = null; this.running = false; this.token = 0; this.vocalProtection = true;
+    this.timer = null; this.running = false; this.token = 0; this.vocalProtection = true; this.step = null;
   }
 
   alignedCue(track, requestedCue = 0) {
@@ -62,7 +62,7 @@ export class TransitionEngine {
       const loopStart = offset + Math.max(0, alignedBeat - loopBeats) * beatSeconds;
 
       // A short, quantized remix layer plays over the original track, then exits cleanly.
-      loopStarted = plan.loopRepeat !== false && !from.stemMixer?.active &&
+      loopStarted = plan.loopRepeat !== false &&
         from.startLoop(loopStart, loopLength, 1, plan.remix === 'beat-roll' ? .82 : .7);
       const remixDuration = Math.min(duration, beatSeconds * 4 * loopBars * 1000);
       let remixEnded = !loopStarted;
@@ -80,7 +80,7 @@ export class TransitionEngine {
       fxA.setTransitionFilter(20); fxB.setTransitionFilter(filter ? 18000 : 20);
 
       let vocalClashes = 0;
-      const step = now => {
+      const step = () => {
         if (!this.running || token !== this.token) return;
         const elapsedMs = Math.max(0, this.mixer.engine.context.currentTime - start) * 1000;
         const p = Math.min(1, elapsedMs / duration);
@@ -122,6 +122,7 @@ export class TransitionEngine {
           });
         }
       };
+      this.step = step;
       this.timer = setTimeout(step, 25);
       return true;
     } catch (error) {
@@ -135,11 +136,18 @@ export class TransitionEngine {
     }
   }
 
+  resume() {
+    if (!this.running || !this.step) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.step();
+  }
+
   cancel() {
     this.running = false; this.token++;
     if (this.timer) clearTimeout(this.timer);
     this.mixer.cancelCrossfade?.();
-    this.timer = null;
+    this.timer = null; this.step = null;
     for (const deck of Object.values(this.decks)) {
       deck.stopLoop(0); deck.setMediaLevel(1, .01); deck.stemMixer?.setAutoDuck(1);
       deck.setEQ(0, 0);
