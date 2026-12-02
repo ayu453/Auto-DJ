@@ -14,7 +14,8 @@ export class TransitionAI {
       { style: 'half-beat-stutter', remix: 'stutter', loopBeats: .5, loopBars: 2, filter: false, echo: .08, bass: true, bars: 8 }
     ];
     this.history = new Map();
-    this.exploration = .16;\n    this.lastRecipe = null;
+    this.exploration = .16;
+    this.lastRecipe = null;
   }
 
   choose(from, to) {
@@ -33,19 +34,29 @@ export class TransitionAI {
     const candidates = this.recipes.map(recipe => {
       const previous = this.history.get(recipe.style) || { score: .5, count: 0 };
       let score = .42 - gap * .42 + harmonicFit * .18 + (sameKey ? .04 : 0);
-      if (recipe.remix === 'drop-release') score += drop ? .15 : -.16;\n      if (recipe.style === this.lastRecipe) score -= .09;
-      if (recipe.remix === 'build-up') score += inEnergy < outEnergy ? .13 : -.04;\n      if (recipe.style === 'energy-lift') score += inEnergy > outEnergy + .12 ? .08 : -.05;
+      if (recipe.remix === 'drop-release') score += drop ? .15 : -.16;
+      if (recipe.style === this.lastRecipe) score -= .09;
+      if (recipe.remix === 'build-up') score += inEnergy < outEnergy ? .13 : -.04;
+      if (recipe.style === 'energy-lift') score += inEnergy > outEnergy + .12 ? .08 : -.05;
       if (recipe.remix === 'beat-roll' || recipe.remix === 'stutter') score += gap < .045 ? .04 : -.04;
       if (harmonicDistance > .7 && (recipe.remix === 'drop-release' || recipe.remix === 'build-up')) score -= .12;
-      if (recipe.style === 'phrase-blend') score += gap < .025 ? .1 : 0;\n      if (recipe.style === 'drop-blend') score += drop && inEnergy >= outEnergy ? .08 : -.06;
+      if (recipe.style === 'phrase-blend') score += gap < .025 ? .1 : 0;
+      if (recipe.style === 'drop-blend') score += drop && inEnergy >= outEnergy ? .08 : -.06;
       if (recipe.style.includes('echo')) score += gap > .035 ? .06 : 0;
       score += (previous.score - .5) * .25;
       return { ...recipe, score };
     }).sort((x, y) => y.score - x.score);
 
     const explore = Math.random() < this.exploration;
-    const pool = explore ? candidates.slice(0, 5) : candidates.slice(0, 1);
-    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const pool = explore ? candidates.slice(0, 4) : candidates.slice(0, 1);
+    const weights = pool.map((item, index) => Math.max(.05, item.score - pool[pool.length - 1].score + .08) / (1 + index * .45));
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = Math.random() * totalWeight, picked = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) { picked = pool[i]; break; }
+    }
+    this.lastRecipe = picked.style;
     const cue = picked.remix === 'drop-release' && drop ? drop.start : 0;
     const beat = b ? 60 / b : 0;
     const beatOffset = Math.max(0, Number(to?.beatGridOffset ?? to?.beatOffset) || 0);
