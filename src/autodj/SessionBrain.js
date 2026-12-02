@@ -13,7 +13,7 @@ export class SessionBrain {
     this.transitions = 0;
     this.recipeScores = {};
     this.recentIds = [];
-    this.lastDecision = null;
+    this.lastDecision = null;\n    this.lastEnergyTarget = .55;
   }
   async load() {
     const saved = await storage.getSetting('ai-dj-brain-v1');
@@ -53,7 +53,7 @@ export class SessionBrain {
       const artist = String(track.artist || '').trim().toLowerCase();
       const currentArtist = String(current?.artist || '').trim().toLowerCase();
       const artistPenalty = artist && currentArtist && artist === currentArtist ? .12 : 0;
-      const score = tempo * .34 + harmony * .18 + energyFit * .24 + flow * .12 + confidence * .12 - recentPenalty - artistPenalty;
+      const score = tempo * .30 + harmony * .16 + energyFit * .24 + flow * .12 + directionFit * .08 + confidence * .10 - recentPenalty - artistPenalty;
       return { track, score, energy: nextEnergy };
     }).sort((x, y) => y.score - x.score);
     const best = ranked[0];
