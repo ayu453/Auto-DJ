@@ -67,7 +67,15 @@ export class TransitionEngine {
         from.startLoop(loopStart, loopLength, 1, plan.remix === 'beat-roll' ? .82 : .7);
       const remixDuration = Math.min(duration, beatSeconds * 4 * loopBars * 1000);
       let remixEnded = !loopStarted;
-      if (loopStarted) from.setMediaLevel(.52, .035);
+      if (loopStarted) {
+        from.setMediaLevel(.52, .035);
+        // Schedule remix exit on the audio clock so a backgrounded tab cannot
+        // leave the loop running or the outgoing deck ducked until JS wakes up.
+        const remixEndAt = start + remixDuration / 1000;
+        from.stopLoop(.035, remixEndAt);
+        from.setMediaLevel(1, .035, remixEndAt);
+        remixEnded = true;
+      }
 
       fxA.setEcho(echo); fxB.setEcho(0);
       fxA.setTransitionFilter(20); fxB.setTransitionFilter(filter ? 18000 : 20);
@@ -99,12 +107,6 @@ export class TransitionEngine {
           fxB.setTransitionFilter(18000 - 17980 * p);
         }
         if (echo) fxA.setEcho(echo * (1 - p));
-
-        if (!remixEnded && elapsedMs >= remixDuration) {
-          from.stopLoop(.035);
-          from.setMediaLevel(1, .035);
-          remixEnded = true;
-        }
 
         if (p < 1) this.timer = setTimeout(step, 25);
         else {
