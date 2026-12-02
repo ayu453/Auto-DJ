@@ -12,7 +12,7 @@ export class TransitionAI {
       { style: 'half-beat-stutter', remix: 'stutter', loopBeats: .5, loopBars: 2, filter: false, echo: .08, bass: true, bars: 8 }
     ];
     this.history = new Map();
-    this.exploration = .32;
+    this.exploration = .16;\n    this.lastRecipe = null;
   }
 
   choose(from, to) {
@@ -29,10 +29,10 @@ export class TransitionAI {
     const candidates = this.recipes.map(recipe => {
       const previous = this.history.get(recipe.style) || { score: .5, count: 0 };
       let score = .56 - gap * .5 + (sameKey ? .08 : 0);
-      if (recipe.remix === 'drop-release') score += drop ? .15 : -.08;
-      if (recipe.remix === 'build-up') score += inEnergy < outEnergy ? .13 : .02;
+      if (recipe.remix === 'drop-release') score += drop ? .15 : -.16;\n      if (recipe.style === this.lastRecipe) score -= .09;
+      if (recipe.remix === 'build-up') score += inEnergy < outEnergy ? .13 : -.04;\n      if (recipe.style === 'energy-lift') score += inEnergy > outEnergy + .12 ? .08 : -.05;
       if (recipe.remix === 'beat-roll' || recipe.remix === 'stutter') score += gap < .045 ? .04 : -.04;
-      if (recipe.style === 'phrase-blend') score += gap < .025 ? .1 : 0;
+      if (recipe.style === 'phrase-blend') score += gap < .025 ? .1 : 0;\n      if (recipe.style === 'drop-blend') score += drop && inEnergy >= outEnergy ? .08 : -.06;
       if (recipe.style.includes('echo')) score += gap > .035 ? .06 : 0;
       score += (previous.score - .5) * .25;
       return { ...recipe, score };
