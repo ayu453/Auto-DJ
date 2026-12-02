@@ -6,6 +6,12 @@ export class Mixer {
   }
   setCrossfader(value, ramp = .025) {
     this.crossfader = Math.max(0, Math.min(1, Number(value)));
+    const now = this.engine.context.currentTime;
+    for (const deck of Object.values(this.decks)) {
+      const param = deck.gain.gain;
+      if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
+      else { param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); }
+    }
     const a = Math.cos(this.crossfader * Math.PI / 2);
     const b = Math.sin(this.crossfader * Math.PI / 2);
     this.decks.A.setGain(a, ramp); this.decks.B.setGain(b, ramp);
