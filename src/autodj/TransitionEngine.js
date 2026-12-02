@@ -41,8 +41,7 @@ export class TransitionEngine {
         outgoingBpm ? (60 / outgoingBpm) * 4 * bars : seconds)) * 1000;
       // Schedule the actual deck gains on the audio clock. UI timers may be throttled
       // when the tab is backgrounded, but the crossfade curve continues in Web Audio.
-      this.mixer.scheduleCrossfade?.(fromId, toId, duration / 1000,
-        plan.mashupMode === 'harmonic-blend' ? 1.35 : 1);
+      this.mixer.scheduleCrossfade?.(fromId, toId, duration / 1000, 1);
       // Use the Web Audio clock: unlike performance.now()/rAF, it pauses with a suspended audio context.
       // This prevents a delayed background-tab frame from fast-forwarding the mix.
       const start = this.mixer.engine.context.currentTime;
