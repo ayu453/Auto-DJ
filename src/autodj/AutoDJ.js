@@ -75,11 +75,14 @@ export class AutoDJ {
   phraseWindow(deck) {
     const bpm = Number(deck.track?.bpm) || 0, confidence = Number(deck.track?.beatConfidence) || 0;
     const offset = Number(deck.track?.beatOffset) || 0;
-    if (!bpm || confidence < .12) return null;
-    const phraseSeconds = (60 / bpm) * 32, elapsed = deck.currentTime - offset;
-    if (elapsed < 0) return null;
-    const phase = elapsed % phraseSeconds;
-    return phase < .08 ? 0 : phraseSeconds - phase;
+    // Only use phrase timing when the analyzer has a reasonably stable beat grid.
+    if (!bpm || confidence < .2) return null;
+    const phraseSeconds = Number(deck.track?.phraseLength) || (60 / bpm) * 32;
+    const elapsed = deck.currentTime - offset;
+    if (elapsed < 0 || !Number.isFinite(phraseSeconds) || phraseSeconds <= 0) return null;
+    const phase = ((elapsed % phraseSeconds) + phraseSeconds) % phraseSeconds;
+    const tolerance = Math.min(.12, (60 / bpm) * .08);
+    return phase < tolerance || phraseSeconds - phase < tolerance ? 0 : phraseSeconds - phase;
   }
   async tick() {
     if (!this.enabled || this.transitioning) return;
