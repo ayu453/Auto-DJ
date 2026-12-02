@@ -39,6 +39,10 @@ export class TransitionEngine {
       const bars = Math.max(4, Math.min(16, Number(plan.bars) || 8));
       const duration = Math.max(5, Math.min(18,
         outgoingBpm ? (60 / outgoingBpm) * 4 * bars : seconds)) * 1000;
+      // Schedule the actual deck gains on the audio clock. UI timers may be throttled
+      // when the tab is backgrounded, but the crossfade curve continues in Web Audio.
+      this.mixer.scheduleCrossfade?.(fromId, toId, duration / 1000,
+        plan.mashupMode === 'harmonic-blend' ? 1.35 : 1);
       // Use the Web Audio clock: unlike performance.now()/rAF, it pauses with a suspended audio context.
       // This prevents a delayed background-tab frame from fast-forwarding the mix.
       const start = this.mixer.engine.context.currentTime;
@@ -77,10 +81,8 @@ export class TransitionEngine {
         const incomingVoice = to.stemMixer?.hasVocals && to.stemMixer.isVocalActive(to.currentTime);
         const clash = this.vocalProtection && outgoingVoice && incomingVoice;
         if (clash) { vocalClashes++; to.stemMixer.setAutoDuck(.12); } else to.stemMixer?.setAutoDuck(1);
-        const blendPower = plan.mashupMode === 'harmonic-blend' ? 1.35 : 1;
-        const blendP = Math.min(1, p * blendPower);
-        const eased = blendP * blendP * (3 - 2 * blendP);
-        this.mixer.setCrossfader(startValue + (endValue - startValue) * eased, .02);
+        // Crossfader gain automation is scheduled above; keep this timer for
+        // non-automatable transition duties (FX, vocal ducking, loop cleanup).
 
         if (plan.bassSwap) {
           if (p < .5) {
@@ -104,7 +106,7 @@ export class TransitionEngine {
           remixEnded = true;
         }
 
-        if (p < 1) this.timer = requestAnimationFrame(step);
+        if (p < 1) this.timer = setTimeout(step, 25);
         else {
           if (loopStarted && !remixEnded) from.stopLoop(.025);
           from.setMediaLevel(1, .02);
@@ -119,7 +121,7 @@ export class TransitionEngine {
           });
         }
       };
-      this.timer = requestAnimationFrame(step);
+      this.timer = setTimeout(step, 25);
       return true;
     } catch (error) {
       this.running = false;
@@ -132,7 +134,8 @@ export class TransitionEngine {
 
   cancel() {
     this.running = false; this.token++;
-    if (this.timer) cancelAnimationFrame(this.timer);
+    if (this.timer) clearTimeout(this.timer);
+    this.mixer.cancelCrossfade?.();
     this.timer = null;
     for (const deck of Object.values(this.decks)) {
       deck.stopLoop(0); deck.setMediaLevel(1, .01); deck.stemMixer?.setAutoDuck(1);
