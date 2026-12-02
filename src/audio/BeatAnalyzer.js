@@ -143,10 +143,14 @@ export async function analyzeFile(file) {
       duration: buffer.duration,
       bpm: bpm ? Math.round(bpm * 10) / 10 : 0,
       beatOffset,
+      // Explicit grid metadata lets scheduling code distinguish an estimate from a trusted grid.
+      beatGridOffset: beatOffset,
       beatConfidence: Math.round(beatConfidence * 100) / 100,
       beatInterval,
+      barLength: beatInterval ? beatInterval * 4 : 0,
       phraseLength: beatInterval ? beatInterval * 32 : 0,
-      ...keyInfo, structure, analysisVersion: 5
+      phraseBars: 8,
+      ...keyInfo, structure, analysisVersion: 6
     };
   } finally {
     await context.close();
