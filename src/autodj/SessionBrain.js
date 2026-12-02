@@ -13,7 +13,8 @@ export class SessionBrain {
     this.transitions = 0;
     this.recipeScores = {};
     this.recentIds = [];
-    this.lastDecision = null;\n    this.lastEnergyTarget = .55;
+    this.lastDecision = null;
+    this.lastEnergyTarget = .55;
   }
   async load() {
     const saved = await storage.getSetting('ai-dj-brain-v1');
@@ -27,8 +28,12 @@ export class SessionBrain {
   }
   energyTarget() {
     const minutes = Math.max(0, (Date.now() - this.startedAt) / 60000);
-    const arc = .08 * Math.sin((minutes / 18) * Math.PI * 2 - Math.PI / 2);
-    return clamp(.55 + arc + Math.min(.06, this.transitions * .008), .35, .78);
+    const warmup = Math.min(1, minutes / 8);
+    const release = minutes < 42 ? 0 : Math.min(.12, (minutes - 42) * .012);
+    const arc = .10 * warmup + .035 * Math.sin((minutes / 24) * Math.PI * 2 - Math.PI / 2) - release;
+    const target = clamp(.46 + arc + Math.min(.035, this.transitions * .004), .35, .72);
+    this.lastEnergyTarget = target;
+    return target;
   }
   selectTrack(tracks, current, excluded = []) {
     const blocked = new Set([...excluded, current?.id].filter(Boolean));
@@ -48,6 +53,8 @@ export class SessionBrain {
       const currentEnergy = energyOf(current), nextEnergy = energyOf(track);
       const energyFit = nextEnergy === null ? .45 : clamp(1 - Math.abs(nextEnergy - target) * 1.8);
       const flow = currentEnergy === null || nextEnergy === null ? .5 : clamp(1 - Math.abs(nextEnergy - currentEnergy) * 1.35);
+      const delta = currentEnergy === null || nextEnergy === null ? 0 : nextEnergy - currentEnergy;
+      const directionFit = nextEnergy === null ? .5 : clamp(.72 + Math.sign(target - (currentEnergy ?? target) || 1) * delta * .8);
       const confidence = clamp((Number(track.beatConfidence) || 0) * .7 + Math.min(Number(current?.keyConfidence) || 0, Number(track.keyConfidence) || 0) * .3);
       const recentPenalty = this.recentIds.includes(track.id) ? .3 : 0;
       const artist = String(track.artist || '').trim().toLowerCase();
