@@ -43,7 +43,7 @@ export class TransitionEngine {
       const startValue = fromId === 'A' ? 0 : 1;
       const endValue = toId === 'A' ? 0 : 1;
       const fxA = from.effects, fxB = to.effects;
-      const filter = !!plan.filterSweep;
+      const filter = !!plan.filterSweep;\n      this.vocalProtection = plan.vocalProtection !== false;
       const echo = Math.max(0, Math.min(.4, Number(plan.echo) || 0));
       const beatSeconds = outgoingBpm ? 60 / outgoingBpm : Number(from.track.beatInterval) || .5;
       const loopBeats = Math.max(.25, Math.min(4, Number(plan.loopBeats) || 4));
@@ -110,7 +110,7 @@ export class TransitionEngine {
           this.running = false;
           this.onComplete?.(fromId, toId, {
             matched, style: plan.style, plan, cue,
-            remix: plan.remix || 'none', loopStarted, vocalProtection: this.vocalProtection, vocalClashes
+            remix: plan.remix || 'none', loopStarted, vocalProtection: this.vocalProtection, vocalClashes, mashupMode: plan.mashupMode || 'safe-crossfade'
           });
         }
       };
