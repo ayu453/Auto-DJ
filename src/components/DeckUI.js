@@ -15,7 +15,7 @@ export function updateDeckUI(id, deck, root) {
   $('#elapsed' + id).textContent = fmt(deck.currentTime);
   $('#progress' + id).style.width = deck.duration ? (deck.currentTime / deck.duration * 100) + '%' : '0%';
   const seek = $('#seek' + id);
-  if (seek) {
+  if (seek && root.activeElement !== seek) {
     seek.max = String(Math.max(0, deck.duration || 0));
     seek.value = String(Math.min(deck.currentTime || 0, deck.duration || 0));
     seek.disabled = !deck.track || !Number.isFinite(deck.duration) || deck.duration <= 0;
